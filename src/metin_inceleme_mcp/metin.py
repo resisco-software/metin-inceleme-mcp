@@ -5,7 +5,9 @@ import math
 import re
 import statistics
 import unicodedata
+from bisect import bisect_left
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,8 +17,8 @@ ACTIVE_VERSIONS = {"tr": 2, "en": 1}
 TR_CASE = str.maketrans({"I": "ı", "İ": "i"})
 WORD = re.compile(r"[^\W_]+(?:[’'][^\W_]+)*", re.UNICODE)
 REFERENCE_HEADING = re.compile(
-    r"(?im)^\s*(?:references|bibliography|works cited|kaynakça)"
-    r"(?:\s*\([^\n)]{1,55}\))?\s*[:.]?\s*$"
+    r"(?im)^[ \t]*(?:#{1,6}[ \t]+)?(?:references|bibliography|works cited|kaynakça)"
+    r"(?:[ \t]*\([^\n)]{1,55}\))?[ \t]*[:.]?[ \t]*$"
 )
 FUNCTION_WORDS = {
     "tr": "ve bir bu için ile da de ama ancak böyle çok daha gibi kadar olarak sonra önce her bazı diğer olan olur ise çünkü veya ya hem bile tüm hangi ne nasıl neden aslında göre üzere rağmen bunlar onun ayrıca aynı başka özellikle arasında içinde boyunca sadece yalnız kendi böylece fakat artık yine kadar mi mı mu mü değil şu o".split(),
@@ -118,7 +120,17 @@ def load_model():
             "languages": {lang: versions[version]["languages"][lang] for lang, version in ACTIVE_VERSIONS.items()}}
 
 
+def fragment_probability(fragment, language, version, params):
+    values = style_features(fragment, language, version)
+    logit = params["intercept"] + sum(
+        weight * (value - mean) / scale for value, mean, scale, weight in
+        zip(values, params["mean"], params["scale"], params["coef"], strict=True)
+    )
+    return 1 / (1 + math.exp(-max(-40, min(40, logit))))
+
+
 def writing_score(text, language, model=None):
+    """Historical style metric, retained for reproducing the training benchmarks."""
     body = prose(text)
     n = len(WORD.findall(body))
     if not any(c.isalpha() for c in body):
@@ -133,12 +145,7 @@ def writing_score(text, language, model=None):
     weighted = 0.0
     segments = 0
     for fragment, size in chunks(body):
-        values = style_features(fragment, language, version)
-        logit = params["intercept"] + sum(
-            weight * (value - mean) / scale for value, mean, scale, weight in
-            zip(values, params["mean"], params["scale"], params["coef"], strict=True)
-        )
-        weighted += size / (1 + math.exp(-max(-40, min(40, logit))))
+        weighted += size * fragment_probability(fragment, language, version, params)
         segments += 1
     score = 100 * weighted / n
     return {"score": score, "class": "ai" if score >= 50 else "human", "words": n, "segments": segments,
@@ -148,6 +155,170 @@ def writing_score(text, language, model=None):
 def word_spans(text, language):
     matches = list(WORD.finditer(text))
     return [fold(m[0], language) for m in matches], matches
+
+
+# Keep offsets in the normalized submission, including PDF line breaks.
+PROSE_MIN = 300
+DOCUMENT_MAX = 30_000
+NON_PROSE_LINE = re.compile(
+    r"^(?:#{1,6}\s|[-*+•▪◦]\s|(?:\d+[.)]|[a-zA-Z]\))\s|"
+    r"(?:table|figure|tablo|şekil)\s+\d+\b)",
+    re.I,
+)
+CODE_LINE = re.compile(r"^(?:(?:def|function)\s+\w+\s*\(|class\s+\w+\s*[:({]|from\s+[\w.]+\s+import\s|import\s+[\w., ]+$)")
+INLINE_OMISSION = re.compile(r"(?:https?://|www\.)\S*[^\s.,!?:;)\]]|\[\s*\d+(?:\s*[,;–—-]\s*\d+)*\s*\]|`[^`\n]+`", re.I)
+SENTENCE_END = re.compile(r"""[.!?…]+[”’"')\]]*(?=\s|$)""")
+ABBREVIATION = re.compile(r"(?:\b(?:mr|mrs|dr|prof|doç|fig|e\.g|i\.e|et al|örn|bkz))\.$", re.I)
+AI_COLOR = "#C8EAFA"
+
+
+def prose_blocks(text):
+    """Skip explicit lists, tables, headings and fenced code; keep soft-wrapped prose together."""
+    start = fence = None
+    offset = 0
+    list_indent = None
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        marker = re.match(r"^(`{3,}|~{3,})", stripped)
+        is_list = bool(re.match(r"^(?:[-*+•▪◦]|\d+[.)]|[a-zA-Z]\))\s", stripped))
+        indent = len(line) - len(line.lstrip())
+        continuation = bool(stripped and list_indent is not None and indent > list_indent)
+        if is_list:
+            list_indent = indent
+        elif not continuation:
+            list_indent = None
+        words = stripped.split()
+        heading = (0 < len(words) <= 8 and not re.search(r'[.!?…]["”]?$', stripped)
+                   and (stripped.endswith(":") or stripped.istitle() or stripped.isupper()))
+        omit = (fence is not None or marker or not stripped or continuation or heading or
+                NON_PROSE_LINE.match(stripped) or CODE_LINE.match(stripped) or stripped.count("|") >= 2 or "\t" in stripped)
+        if omit:
+            if start is not None:
+                yield start, offset
+                start = None
+        elif start is None:
+            start = offset
+        if marker:
+            key = marker[1]
+            if fence is None:
+                fence = key
+            elif key.startswith(fence) and stripped == key:
+                fence = None
+        offset += len(line)
+    if start is not None:
+        yield start, len(text)
+
+
+@dataclass
+class ProseSentence:
+    text: str
+    words: int
+    spans: list
+
+
+def qualifying_sentences(text):
+    for begin, end in prose_blocks(text):
+        block = text[begin:end]
+        omissions = list(INLINE_OMISSION.finditer(block))
+        masked = INLINE_OMISSION.sub(lambda m: " " * len(m[0]), block)
+        stops = [m.end() for m in SENTENCE_END.finditer(masked)
+                 if not ABBREVIATION.search(masked[max(0, m.end() - 10):m.end()])]
+        if not stops:
+            continue
+        if stops[-1] < len(block):
+            stops.append(len(block))
+        start = hole = 0
+        for stop in stops:
+            sentence = " ".join(masked[start:stop].split())
+            words = WORD.findall(sentence)
+            if sum(any(c.isalpha() for c in word) for word in words) >= 2:
+                spans = []
+                cursor = start
+                while hole < len(omissions) and omissions[hole].start() < stop:
+                    item = omissions[hole]
+                    if item.start() > cursor:
+                        spans.append((cursor, item.start()))
+                    cursor = max(cursor, item.end())
+                    hole += 1
+                if cursor < stop:
+                    spans.append((cursor, stop))
+                trimmed = []
+                for a, b in spans:
+                    part = block[a:b]
+                    if WORD.search(part):
+                        trimmed.append((begin + a + len(part) - len(part.lstrip()),
+                                        begin + b - len(part) + len(part.rstrip())))
+                yield ProseSentence(sentence, len(words), trimmed)
+            start = stop
+
+
+def ai_indicator(marked_words, total_words):
+    if marked_words == 0:
+        return "none", "0%", 0
+    if marked_words * 5 < total_words:
+        return "low", "*%", None
+    percent = (100 * marked_words + total_words // 2) // total_words
+    return "detected", f"{percent}%", percent
+
+
+def ai_writing_report(text, language, document_words, model=None):
+    result = {"state": "unavailable", "display": "Ölçülmedi", "percent": None, "words": None,
+              "highlights": [], "model_version": None}
+    if document_words > DOCUMENT_MAX:
+        return {**result, "reason": "AI raporu için belge en fazla 30.000 sözcük içerebilir."}
+    if language not in FUNCTION_WORDS:
+        return {**result, "reason": "AI raporu için Türkçe veya İngilizce bir metin gerekir."}
+    sentences = list(qualifying_sentences(text))
+    total = sum(s.words for s in sentences)
+    result["words"] = total
+    if total < PROSE_MIN:
+        return {**result, "reason": "AI raporu için cümlelerden oluşan en az 300 sözcüklük düz yazı gerekir."}
+    fitted = model if model is not None else load_model()
+    version = fitted.get("active_versions", {}).get(language, fitted["version"])
+    params = fitted["languages"][language]
+    stream = " ".join(s.text for s in sentences)
+    offsets = [m.start() for m in WORD.finditer(stream)] + [len(stream)]
+    marked_words = cursor = 0
+    ranges = []
+    for sentence in sentences:
+        if sentence.words > WINDOW:
+            probability = sum(size * fragment_probability(fragment, language, version, params)
+                              for fragment, size in chunks(sentence.text)) / sentence.words
+        else:
+            left = max(0, min(total - WINDOW, cursor + (sentence.words - WINDOW) // 2))
+            fragment = stream[offsets[left]:offsets[left + WINDOW]]
+            probability = fragment_probability(fragment, language, version, params)
+        if probability >= .5:
+            marked_words += sentence.words
+            for start, end in sentence.spans:
+                if ranges and not text[ranges[-1][1]:start].strip():
+                    ranges[-1][1] = end
+                else:
+                    ranges.append([start, end])
+        cursor += sentence.words
+    state, display, percent = ai_indicator(marked_words, total)
+    result.update(state=state, display=display, percent=percent, model_version=version)
+    if state == "detected":
+        starts = [m.start() for m in WORD.finditer(text)]
+        result["highlights"] = [{"start": a, "end": b, "document_word": bisect_left(starts, a) + 1}
+                                for a, b in ranges]
+    reasons = {"none": "Model değerlendirilen düz yazıda olası AI üretimi tespit etmedi.",
+               "low": "Olası AI yazımı sıfırın üzerinde ve %20’nin altında. Bu aralıktaki belirsizlik yıldızla gösterilir.",
+               "detected": "Yüzde, değerlendirilen düz yazıda olası AI üretimi olarak işaretlenen sözcüklerin payıdır."}
+    return {**result, "reason": reasons[state]}
+
+
+def ai_passages(text, highlights):
+    parts, cursor = [], 0
+    for span in highlights:
+        start, end = span["start"], span["end"]
+        if start > cursor:
+            parts.append({"text": text[cursor:start], "ai": False})
+        parts.append({"text": text[start:end], "ai": True, "word": span["document_word"]})
+        cursor = end
+    if cursor < len(text):
+        parts.append({"text": text[cursor:], "ai": False})
+    return parts
 
 
 def intervals(ranges):
@@ -224,11 +395,14 @@ def similarity(text, sources, language):
 
 
 def analyze(text, language="auto", sources=(), model=None):
-    text = REFERENCE_HEADING.split(clean_text(text), maxsplit=1)[0].strip()
-    if not WORD.search(text):
+    full_text = clean_text(text)
+    text = REFERENCE_HEADING.split(full_text, maxsplit=1)[0].strip()
+    if not WORD.search(full_text):
         raise ValueError("Belgede incelenebilir metin bulunamadı.")
     language = select_language(text) if language == "auto" else language
     if language not in ("tr", "en", None):
         raise ValueError("Desteklenen diller Türkçe ve İngilizcedir.")
-    return {"language": language, "writing": writing_score(text, language, model),
+    writing = ai_writing_report(text, language, len(WORD.findall(full_text)), model)
+    return {"language": language, "writing": writing,
+            "ai_passages": ai_passages(text, writing["highlights"]) if writing["highlights"] else [],
             "similarity": similarity(text, sources, language)}

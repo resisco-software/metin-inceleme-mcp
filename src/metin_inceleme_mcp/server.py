@@ -48,16 +48,18 @@ def read_document(root, value):
 
 def make_server(root):
     server = MCPServer(
-        "metin-inceleme", version="0.1.0", log_level="WARNING",
+        "metin-inceleme", version="0.2.0", log_level="WARNING",
         instructions=("Compare only the documents the user identifies. Word positions start at 1. Cite the "
                       "paired excerpts when discussing overlap. Review candidates may share a topic or a citation. "
-                      "Keep candidates separate from exact coverage. The writing score is an independent estimate."),
+                      "Report writing.display verbatim. *% means above zero and below 20% of qualifying prose; "
+                      "this band has no exact score or AI excerpts. 0% and unavailable are distinct. Only "
+                      "writing.highlights identify possible AI text. Source matches have independent colors and coverage."),
     )
 
     @server.tool(annotations=READ_ONLY, structured_output=True)
     def compare_texts(document: Text, sources: Annotated[list[Reference], Field(max_length=8)],
                       language: Language = "auto", include_candidates: bool = False) -> dict[str, Any]:
-        """Compare text with named reference texts. Pass sources=[] for the writing score alone.
+        """Compare text with named reference texts. Pass sources=[] for an AI writing report alone.
 
         Similarity is the percentage of document words covered by exact runs of at least eight normalized
         words. include_candidates returns additional paired excerpts with shared vocabulary for human review.
@@ -74,7 +76,7 @@ def make_server(root):
         """Compare a user-selected PDF, DOCX, UTF-8 TXT or MD file with reference files under the configured root.
 
         Use relative paths or absolute paths inside that directory. Only excerpts and analysis results are
-        returned to the client. Empty sources=[] requests the independent writing score. Optional lexical
+        returned to the client. Empty sources=[] requests the independent AI writing report. Optional lexical
         review candidates are suggestions, not evidence of authorship or plagiarism.
         """
         try:

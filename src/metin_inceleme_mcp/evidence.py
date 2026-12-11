@@ -96,4 +96,11 @@ def compare(document, sources, language="auto", include_candidates=False):
         if include_candidates:
             row["review_candidates"] = review_pairs(documents, text, lang) if documents and source["usable"] else []
         rows.append(row)
-    return {"language": lang, "writing": result["writing"], "similarity": {**totals, "sources": rows}}
+    writing = result["writing"]
+    if writing["highlights"]:
+        flagged = (part for part in result["ai_passages"] if part["ai"])
+        writing["highlights"] = [
+            {**span, "excerpt": excerpt(part["text"])} if i < 12 else span
+            for i, (span, part) in enumerate(zip(writing["highlights"], flagged, strict=True))
+        ]
+    return {"language": lang, "writing": writing, "similarity": {**totals, "sources": rows}}

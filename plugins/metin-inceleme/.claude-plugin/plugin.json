@@ -1,6 +1,6 @@
 {
   "name": "metin-inceleme",
-  "version": "0.1.0",
-  "description": "Türkçe ve İngilizce belgeleri referanslarla karşılaştırır. Eşleşen pasajları ve deneysel AI yazım skorunu gösterir.",
+  "version": "0.2.0",
+  "description": "Türkçe ve İngilizce belgelerde olası AI yazımını, işaretlenen pasajları ve seçili kaynaklarla eşleşmeleri gösterir.",
   "author": {"name": "resisco-software"}
 }

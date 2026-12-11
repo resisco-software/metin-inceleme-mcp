@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pymupdf
 from docx import Document
+from docx.oxml.ns import qn
 
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -48,6 +49,23 @@ def pdf_text(data):
         return text, note
 
 
+def word_paragraph(paragraph):
+    """Keep structural cues that are visible in Word but absent from paragraph.text."""
+    value = paragraph.text
+    numbered = paragraph._p.find("./" + qn("w:pPr") + "/" + qn("w:numPr")) is not None
+    style = paragraph.style
+    seen = set()
+    while style is not None and style.style_id not in seen:
+        seen.add(style.style_id)
+        name = (style.style_id or "").lower()
+        if name.startswith(("heading", "başlık")) or name in {"title", "subtitle"}:
+            return "# " + value
+        if name.startswith(("listbullet", "listnumber")) or style.element.find(".//" + qn("w:numPr")) is not None:
+            numbered = True
+        style = style.base_style
+    return "- " + value.replace("\n", "\n  ") if numbered else value
+
+
 def extract(name, data):
     if len(data) > MAX_BYTES:
         raise ValueError("Her dosya en fazla 8 MB olabilir.")
@@ -60,7 +78,7 @@ def extract(name, data):
                 if sum(entry.file_size for entry in package.infolist()) > 50 * 1024 * 1024:
                     raise ValueError("Word belgesinin açılmış boyutu çok büyük.")
             doc = Document(io.BytesIO(data))
-            text = "\n\n".join(p.text for p in doc.paragraphs)
+            text = "\n\n".join(word_paragraph(p) for p in doc.paragraphs)
             note = "Word belgesinin paragrafları okundu."
         elif suffix in {".txt", ".md"}:
             text = data.decode("utf-8-sig")

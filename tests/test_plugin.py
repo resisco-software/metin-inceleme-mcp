@@ -2,6 +2,7 @@ import asyncio
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import pymupdf
@@ -44,7 +45,27 @@ class EvidenceTests(unittest.TestCase):
         self.assertGreaterEqual(candidate["term_jaccard"], .45)
         unchanged = compare(a, [("aynı", a)], "tr", True)["similarity"]
         self.assertEqual(unchanged["sources"][0]["review_candidates"], [])
-        self.assertIsNone(compare("Dört kelimelik kısa örnek.", [], "tr")["writing"]["score"])
+        self.assertEqual(compare("Dört kelimelik kısa örnek.", [], "tr")["writing"]["state"], "unavailable")
+
+    def test_ai_indicator_disclosure_and_source_independence(self):
+        sentence = " ".join(["bu metin"] * 10) + "."
+        body = "\n\n".join([sentence] * 20)
+        for hits, label in ((0, "0%"), (1, "*%"), (4, "20%")):
+            pattern = [.55] * hits + [.45] * (20 - hits)
+            with patch("metin_inceleme_mcp.metin.fragment_probability", side_effect=pattern):
+                w = compare(body, [], "tr")["writing"]
+            with patch("metin_inceleme_mcp.metin.fragment_probability", side_effect=pattern):
+                supplied = compare(body, [("tam metin", body)], "tr")
+            self.assertEqual(w, supplied["writing"])
+            self.assertEqual(supplied["similarity"]["percent"], 100)
+            self.assertEqual(w["display"], label)
+            self.assertNotIn("score", w)
+            if hits == 1:
+                self.assertIsNone(w["percent"])
+                self.assertEqual(w["highlights"], [])
+            if hits == 4:
+                self.assertEqual(w["highlights"][0]["document_word"], 1)
+                self.assertIn("bu metin", w["highlights"][0]["excerpt"])
 
     def test_file_limits_and_domain(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -96,6 +117,7 @@ class EvidenceTests(unittest.TestCase):
                 {"name": "kaynak.md", "text": SOURCE}], "language": "tr"})
             self.assertEqual(result.structured_content, direct.structured_content)
             self.assertEqual(result.structured_content["similarity"]["percent"], 40.0)
+            self.assertEqual(result.structured_content["writing"]["state"], "unavailable")
             pdf = await session.call_tool("compare_files", {"document": "kontrol.pdf", "sources": ["kontrol.pdf"]})
             self.assertEqual(pdf.structured_content["similarity"]["percent"], 100.0)
             invalid = await session.call_tool("compare_files", {"document": "../disarida.txt", "sources": []})
