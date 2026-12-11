@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <script defer src="./static/site.js"></script>
+  <title>Metin İncelemesi</title>
+  <link rel="stylesheet" href="./static/stil.css">
+</head>
+<body>
+  <header><div class="bar">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">M</span>Metin İncelemesi</a>
+    <nav aria-label="Gezinme"><a href="./" aria-current="page">Belge incele</a>
+      <a href="./deney.html" >Deney sonuçları</a></nav>
+  </div></header>
+  <main>
+
+<div class="intro"><h1>Belge incele</h1><p>Olası AI yazımını inceleyin ve seçtiğiniz kaynaklarla ortak pasajları bulun. Belgeniz ve kaynaklarınız kendi tarayıcınızda işlenir.</p>
+<button class="secondary share-site" type="button" data-share-site>Siteyi paylaş</button><span role="status" class="hint" data-share-status></span>
+<noscript><p>Belge incelemek için tarayıcınızda JavaScript’i etkinleştirin.</p></noscript></div>
+
+<form id="upload-form" method="post" enctype="multipart/form-data" data-upload-limit="20971520">
+  <div class="columns">
+    <section class="sheet">
+      <h2>İncelenecek belge</h2>
+      <label for="body">Metin</label><textarea id="body" name="body" rows="8" maxlength="600000" placeholder="Belge metnini buraya yapıştırın"></textarea>
+      <label for="document">Veya belgeden oku</label><input id="document" name="document" type="file" accept=".pdf,.docx,.txt,.md">
+      <p class="hint">AI raporu için Türkçe veya İngilizce en az 300 sözcüklük düz yazı gerekir. Belge en fazla 30.000 sözcük içerebilir.</p>
+      <p class="hint">Metin içeren PDF, DOCX, TXT veya Markdown. Her dosya en fazla 8 MB, toplam yükleme en fazla 20 MB olabilir.</p>
+    </section>
+    <section class="sheet">
+      <h2>Karşılaştırma kaynakları</h2>
+      <label for="reference">Kaynak metni <small>(isteğe bağlı)</small></label><textarea id="reference" name="reference" rows="4" maxlength="600000" placeholder="Eşleşme aramak istediğiniz metin"></textarea>
+      <label for="sources">Kaynak dosyaları</label><input id="sources" name="sources" type="file" accept=".pdf,.docx,.txt,.md" multiple>
+      <label class="check"><input type="checkbox" name="example_source" > Deneydeki PLOS ONE özetini ekle</label>
+      <p class="hint">Kaynak eklediğinizde en az sekiz ardışık ortak sözcük aranır.</p>
+    </section>
+  </div>
+  <p id="upload-error" class="error" role="alert" hidden>Belge, metin ve kaynaklar toplam 20 MB sınırını aşıyor.</p>
+  <p id="analysis-status" class="hint" role="status" aria-live="polite"></p>
+  <div class="action"><div><label for="language">Belge dili</label><select id="language" name="language">
+    <option value="auto" selected>Otomatik</option><option value="tr" >Türkçe</option><option value="en" >İngilizce</option>
+  </select></div><div class="report-buttons"><button class="secondary" type="submit" name="format" value="pdf">PDF indir</button><button class="primary" type="submit" name="format" value="html">Rapor oluştur <span aria-hidden="true">→</span></button></div></div>
+</form>
+
+</main>
+</body></html>

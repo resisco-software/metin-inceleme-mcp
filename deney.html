@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <script defer src="./static/site.js"></script>
+  <title>Deney sonuçları · Metin İncelemesi</title>
+  <link rel="stylesheet" href="./static/stil.css">
+</head>
+<body>
+  <header><div class="bar">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">M</span>Metin İncelemesi</a>
+    <nav aria-label="Gezinme"><a href="./" >Belge incele</a>
+      <a href="./deney.html" aria-current="page">Deney sonuçları</a></nav>
+  </div></header>
+  <main>
+<div class="intro"><h1>Dedektörün test sonuçları</h1><p>Model 5.400 Türkçe ve 7.160 İngilizce belgeyle eğitildi. Aşağıdaki testlerde %20 veya üzeri gösterge sayısal uyarı sayıldı. Yıldızlı sonuçlar ayrıca sayıldı.</p></div>
+<section class="sheet"><h2>Eğitimden ayrı belge testi</h2>
+<div class="table-scroll"><table><thead><tr><th>Dil</th><th>Model</th><th>AI belgelerinde uyarı</th><th>İnsan belgelerinde yanlış uyarı</th><th>İnsan belgelerinde yıldız</th></tr></thead><tbody>
+
+<tr><th>Türkçe</th><td>Önceki</td><td>79 / 80</td><td>42 / 142</td><td>37 / 142</td></tr>
+
+<tr><th>Türkçe</th><td>v3</td><td>73 / 80</td><td>0 / 142</td><td>4 / 142</td></tr>
+
+<tr><th>İngilizce</th><td>Önceki</td><td>106 / 232</td><td>24 / 312</td><td>87 / 312</td></tr>
+
+<tr><th>İngilizce</th><td>v3</td><td>196 / 232</td><td>6 / 312</td><td>56 / 312</td></tr>
+</tbody></table></div>
+
+<p class="hint">Uzun İngilizce akademik belgelerde v3, 39 AI metninin 16 tanesine sayısal uyarı verdi. 39 insan makalesinde 0 sayısal yanlış uyarı ve 36 yıldız görüldü. Türkçe ana testte bütünüyle AI üretimi belgeler haberlerden geldi.</p>
+<h3>Yeni belgelerde Türkçe sınaması</h3>
+
+<div class="table-scroll"><table><thead><tr><th>Belge türü</th><th>Yazarlık</th><th>Önceki modelde uyarı</th><th>v3 ile uyarı</th><th>v3 ile yıldız</th></tr></thead><tbody>
+
+<tr><th>Çeşitli konularda düz yazı</th><td>AI</td><td>51 / 80</td><td>79 / 80</td><td>1 / 80</td></tr>
+<tr><th>BILGE öyküleri</th><td>AI</td><td>47 / 80</td><td>76 / 80</td><td>2 / 80</td></tr>
+<tr><th>2014–2018 Bilkent öğrenci denemeleri</th><td>İnsan</td><td>29 / 80</td><td>7 / 80</td><td>16 / 80</td></tr>
+</tbody></table></div>
+<p class="hint">Bu belgeler son Türkçe modelin eşiği sabitlendikten sonra açıldı. BILGE öyküleri ve Bilkent denemelerinden eğitimde örnek kullanılmadı. Türkçe tezler için ayrı bir doğruluk ölçümü henüz yok.</p>
+<p class="hint">Karışık metin denemesinde insan ve AI pasajları sözcük sayısına göre yaklaşık yarı yarıya birleştirildi. Ortalama mutlak yüzde hatası Türkçede 23,9 puan, İngilizcede 27,8 puandı.</p></section>
+<section class="sheet below"><h2>İki örnek rapor</h2>
+<div class="table-scroll"><table><thead><tr><th>Belge</th><th>Bilinen köken</th><th>Olası AI yazımı</th><th>Düz yazı (sözcük)</th><th>Kaynak benzerliği</th><th>Rapor</th></tr></thead><tbody>
+<tr><th><a href="./ornek-a.html">Belge A</a></th><td>AI</td><td>32%</td><td>7116</td><td>%0,0</td><td><a href="./ornek-a.pdf" aria-label="Belge A PDF indir">PDF indir</a></td></tr><tr><th><a href="./ornek-b.html">Belge B</a></th><td>İnsan</td><td>*%</td><td>6129</td><td>%3,2</td><td><a href="./ornek-b.pdf" aria-label="Belge B PDF indir">PDF indir</a></td></tr>
+</tbody></table></div><p class="hint">A, araştırmacıların AI ile ürettiği AI01 raporudur. B, Hassan ve arkadaşlarının 2021 tarihli araştırmasıdır. İkisi de B’nin yayımlanmış özetiyle karşılaştırıldı.</p></section>
+
+
+<section class="sheet below"><h2>Önceki üslup modellerinin karşılaştırması</h2>
+<p>Haberler, haber veri kümesinin eğitimden ayrılan test bölümünden alındı. Şikâyetler ve akademik paragraflar ayrı araştırmalardan geldi ve eğitimde kullanılmadı.</p>
+<div class="table-scroll"><table><thead><tr><th>Belge türü</th><th>Model</th><th>Doğru / toplam</th><th>AI metnini yakaladı</th><th>İnsana AI dedi</th></tr></thead><tbody>
+
+<tr><th>Türkçe haber</th><td>v1</td><td>131 / 200 · %65,5</td><td>31 / 100</td><td>0 / 100</td></tr>
+
+<tr><th>Türkçe haber</th><td>v2</td><td>160 / 200 · %80,0</td><td>65 / 100</td><td>5 / 100</td></tr>
+
+<tr><th>İngilizce haber</th><td>v1</td><td>120 / 200 · %60,0</td><td>22 / 100</td><td>2 / 100</td></tr>
+
+<tr><th>İngilizce haber</th><td>v2</td><td>128 / 200 · %64,0</td><td>34 / 100</td><td>6 / 100</td></tr>
+
+<tr><th>Türkçe şikâyet</th><td>v1</td><td>43 / 86 · %50,0</td><td>0 / 43</td><td>0 / 43</td></tr>
+
+<tr><th>Türkçe şikâyet</th><td>v2</td><td>44 / 86 · %51,2</td><td>1 / 43</td><td>0 / 43</td></tr>
+
+<tr><th>İngilizce akademik paragraf</th><td>v1</td><td>149 / 200 · %74,5</td><td>53 / 100</td><td>4 / 100</td></tr>
+
+<tr><th>İngilizce akademik paragraf</th><td>v2</td><td>134 / 200 · %67,0</td><td>43 / 100</td><td>9 / 100</td></tr>
+</tbody></table></div></section>
+
+<section class="sheet below"><h2>Önceki üslup modellerinin ek kontrolü</h2>
+<p>Her dil için 100 insan ve 100 AI metni daha puanlandı. Bu metinler ilk karşılaştırmayla veya eğitimle 16 ardışık sözcük paylaşmıyor. Etkin modeller bu ölçümden önce seçildi.</p>
+<div class="table-scroll"><table><thead><tr><th>Belge türü</th><th>Model</th><th>Doğru / toplam</th><th>AI metnini yakaladı</th><th>İnsana AI dedi</th></tr></thead><tbody>
+
+<tr><th>Türkçe haber</th><td>v1</td><td>135 / 200 · %67,5</td><td>39 / 100</td><td>4 / 100</td></tr>
+
+<tr><th>Türkçe haber</th><td>v2</td><td>159 / 200 · %79,5</td><td>67 / 100</td><td>8 / 100</td></tr>
+
+<tr><th>İngilizce akademik paragraf</th><td>v1</td><td>151 / 200 · %75,5</td><td>54 / 100</td><td>3 / 100</td></tr>
+
+<tr><th>İngilizce akademik paragraf</th><td>v2</td><td>129 / 200 · %64,5</td><td>36 / 100</td><td>7 / 100</td></tr>
+</tbody></table></div></section>
+
+<p class="hint below">Denetim belgesinde 80 sözcüğün 32’si verilen kaynakla eşleşti. Aynı kaynak iki kez eklendiğinde de benzerlik %40 kaldı.</p>
+</main>
+</body></html>

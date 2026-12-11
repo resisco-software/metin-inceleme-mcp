@@ -1,0 +1,3 @@
+runtime/** -text
+*.zip binary
+*.pdf binary
