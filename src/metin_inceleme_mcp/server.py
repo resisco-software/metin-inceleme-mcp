@@ -48,7 +48,7 @@ def read_document(root, value):
 
 def make_server(root):
     server = MCPServer(
-        "metin-inceleme", version="0.2.0", log_level="WARNING",
+        "metin-inceleme", version="0.3.0", log_level="WARNING",
         instructions=("Compare only the documents the user identifies. Word positions start at 1. Cite the "
                       "paired excerpts when discussing overlap. Review candidates may share a topic or a citation. "
                       "Report writing.display verbatim. *% means above zero and below 20% of qualifying prose; "

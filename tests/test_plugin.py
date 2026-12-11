@@ -1,4 +1,5 @@
 import asyncio
+import math
 import sys
 import tempfile
 import unittest
@@ -10,6 +11,7 @@ from docx import Document
 from mcp import ClientSession, StdioServerParameters, stdio_client
 
 from metin_inceleme_mcp.evidence import compare
+from metin_inceleme_mcp.metin import fragment_probability, legacy_model, load_model
 from metin_inceleme_mcp.server import read_document
 
 
@@ -19,6 +21,20 @@ SOURCE = " ".join(WORDS[24:56])
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_trained_windows_use_the_packaged_weights(self):
+        model = load_model()
+        self.assertEqual(model["active_versions"], {"tr": 3, "en": 3})
+        self.assertEqual(legacy_model()["active_versions"], {"tr": 2, "en": 1})
+        for lang, params in model["languages"].items():
+            self.assertEqual(len(params["lexicon"]), 12000)
+            self.assertTrue(0 < params["threshold"] < 1)
+            token = next(term for term, (_, weight) in params["lexicon"].items()
+                         if term.isalpha() and abs(weight) > 1)
+            entry = params["lexicon"][token]
+            isolated = {**params, "intercept": 0, "coef": [0] * len(params["coef"]), "lexicon": {token: entry}}
+            fragment = " ".join([token] * 100)
+            self.assertAlmostEqual(fragment_probability(fragment, lang, 3, isolated), 1 / (1 + math.exp(-entry[1])))
+
     def test_adding_sources_changes_only_coverage(self):
         empty = compare(BODY, [], "tr")
         unrelated = compare(BODY, [("başka", "bu kaynakta geçen sekiz ayrı kelime örneğe hiç uymuyor")], "tr")
@@ -51,7 +67,7 @@ class EvidenceTests(unittest.TestCase):
         sentence = " ".join(["bu metin"] * 10) + "."
         body = "\n\n".join([sentence] * 20)
         for hits, label in ((0, "0%"), (1, "*%"), (4, "20%")):
-            pattern = [.55] * hits + [.45] * (20 - hits)
+            pattern = [.99] * hits + [.01] * (20 - hits)
             with patch("metin_inceleme_mcp.metin.fragment_probability", side_effect=pattern):
                 w = compare(body, [], "tr")["writing"]
             with patch("metin_inceleme_mcp.metin.fragment_probability", side_effect=pattern):

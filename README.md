@@ -27,8 +27,8 @@ Yeni bir oturumda belgelerin bulunduğu projeyi açın. Örneğin şöyle isteye
 **Belge klasörünü kendiniz seçmek için** eklentiyi MCP sunucusu olarak da ekleyebilirsiniz. Aşağıdaki komutlardan kullandığınız istemciye uygun olanı çalıştırın ve klasör yolunu değiştirin. Bu seçenek marketplace kurulumunun alternatifidir.
 
 ```sh
-codex mcp add metin-inceleme -- uvx --from git+https://github.com/resisco-software/metin-inceleme-mcp.git@v0.2.0 metin-inceleme-mcp --root "C:/Belgeler"
-claude mcp add --scope local metin-inceleme -- uvx --from git+https://github.com/resisco-software/metin-inceleme-mcp.git@v0.2.0 metin-inceleme-mcp --root "C:/Belgeler"
+codex mcp add metin-inceleme -- uvx --from git+https://github.com/resisco-software/metin-inceleme-mcp.git@v0.3.0 metin-inceleme-mcp --root "C:/Belgeler"
+claude mcp add --scope local metin-inceleme -- uvx --from git+https://github.com/resisco-software/metin-inceleme-mcp.git@v0.3.0 metin-inceleme-mcp --root "C:/Belgeler"
 ```
 
 Dosyalar için klasör sırasıyla `--root`, `METIN_INCELEME_ROOT`, `CLAUDE_PROJECT_DIR` veya sunucunun çalışma dizininden alınır. İstemci farklı bir dizinde başlıyorsa `--root` seçeneğini kullanın. [Codex MCP kılavuzu](https://developers.openai.com/codex/mcp) · [Claude Code MCP kılavuzu](https://code.claude.com/docs/en/mcp)
@@ -48,7 +48,7 @@ Dosyalar için klasör sırasıyla `--root`, `METIN_INCELEME_ROOT`, `CLAUDE_PROJ
 
 Yüzdelik aralıklar Turnitin’in yayımladığı gösterim kuralını izler. Modeller ve kaynak koleksiyonları bağımsızdır. [Turnitin AI raporu kılavuzu](https://guides.turnitin.com/hc/en-us/articles/22774058814093-Using-the-AI-Writing-Report)
 
-v0.2.0, araştırmacıların AI ile ürettiği AI01 belgesinde de insan yazımı PLOS ONE makalesinde de `*%` verdi. Bu iki örnekte gösterge yazarları ayırt edemedi. [AI01 araştırması](https://link.springer.com/article/10.1007/s40979-026-00226-w) · [PLOS ONE makalesi](https://doi.org/10.1371/journal.pone.0249286)
+v0.3.0, bütünüyle AI ile üretilen AI01 belgesinde `32%`, insan yazımı PLOS ONE makalesinde `*%` verdi. Önceki sürüm iki belgede de `*%` göstermişti. AI01, modelin bir belgedeki AI payını ne kadar düşük tahmin edebildiğine bir örnektir. [AI01 araştırması](https://link.springer.com/article/10.1007/s40979-026-00226-w) · [PLOS ONE makalesi](https://doi.org/10.1371/journal.pone.0249286)
 
 ## Araçlar
 
@@ -63,7 +63,9 @@ Dosya aracında yalnızca seçtiğiniz dosyalar yerel olarak açılır. MCP iste
 
 ## Model kaynakları ve geliştirme
 
-Belge çözümleme, birebir eşleştirme ve iki dilin katsayıları Metin İncelemesi web uygulamasının aynı sürümünden alınmıştır. v1 etiketli Türkçe ve İngilizce metinlerle, v2 ayrıca haberlerin eğitim bölümüyle eğitildi. v2’nin akademik İngilizce paragraflarda daha düşük sonuç vermesi nedeniyle İngilizcede v1 korunmuştur. Depoda çalıştırılabilir model katsayıları bulunur. [Etiketli metinler](https://huggingface.co/datasets/aycabostancioglu/Arabic-English-Turkish-AI-Human-Text) · [Haber veri kümesi](https://huggingface.co/datasets/tum-nlp/neural-news-benchmark)
+Web uygulaması ve eklenti aynı katsayıları kullanır. v3, 5.400 Türkçe ve 7.160 İngilizce etiketli belgede eğitildi. Sözcüklerin, sözcük çiftlerinin ve sözcük sonlarının ağırlıkları, üslup özellikleriyle birlikte öğrenildi. Modeller yüklenen dosyaları yerel olarak puanlar. Kullanıcı belgeleri eğitim kümesine eklenmez.
+
+%20 ve üzerindeki sayısal uyarı ölçütünde Türkçe ana testte 80 AI haberinin 73’ü ve 142 insan metninin hiçbiri işaretlendi. İngilizcede 232 AI metninin 196’sı ve 312 insan metninin altısı sayısal uyarı aldı. Uzun İngilizce akademik kontrolde 39 AI belgesinin yalnız 16’sı sayısal eşiği geçti. İnsanların yazdığı 39 makalenin 36’sında `*%` görüldü. Farklı Türkçe kaynaklar ve karışık yazarlı belgeler ayrı değerlendirildi. Türkçe tezler için doğruluk oranı henüz ölçülmedi. [Eğitim ve sınama yöntemi](training/README.md) · [Belge türüne göre bütün ölçümler](training/evaluation.json)
 
 ```sh
 uv sync --locked

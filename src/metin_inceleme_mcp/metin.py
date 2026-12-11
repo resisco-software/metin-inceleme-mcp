@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-ACTIVE_VERSIONS = {"tr": 2, "en": 1}
+ACTIVE_VERSIONS = {"tr": 3, "en": 3}
 TR_CASE = str.maketrans({"I": "ı", "İ": "i"})
 WORD = re.compile(r"[^\W_]+(?:[’'][^\W_]+)*", re.UNICODE)
 REFERENCE_HEADING = re.compile(
@@ -111,13 +111,38 @@ def style_features(text, language, version=1):
     return features
 
 
+def lexical_terms(text, language):
+    words = [fold(w, language) if not w.isdigit() else "<n>" for w in WORD.findall(text)]
+    previous = None
+    for word in words:
+        yield word
+        if len(word) >= 5 and word.isalpha():
+            yield "~" + word[-3:]
+        if previous is not None:
+            yield previous + " " + word
+        previous = word
+
+
 @lru_cache(maxsize=1)
-def load_model():
+def legacy_model():
     current = json.loads((ROOT / "model.json").read_text(encoding="utf-8"))
     original = json.loads((ROOT / "model-v1.json").read_text(encoding="utf-8"))
     versions = {1: original, 2: current}
-    return {"version": current["version"], "active_versions": ACTIVE_VERSIONS,
-            "languages": {lang: versions[version]["languages"][lang] for lang, version in ACTIVE_VERSIONS.items()}}
+    previous = {"tr": 2, "en": 1}
+    return {"version": current["version"], "active_versions": previous,
+            "languages": {lang: versions[version]["languages"][lang] for lang, version in previous.items()}}
+
+
+@lru_cache(maxsize=1)
+def load_model():
+    previous = legacy_model()
+    languages = dict(previous["languages"])
+    if 3 in ACTIVE_VERSIONS.values():
+        trained = json.loads((ROOT / "detector-v3.json").read_text(encoding="utf-8"))
+        for lang, version in ACTIVE_VERSIONS.items():
+            if version == 3:
+                languages[lang] = trained["languages"][lang]
+    return {"version": max(ACTIVE_VERSIONS.values()), "active_versions": ACTIVE_VERSIONS, "languages": languages}
 
 
 def fragment_probability(fragment, language, version, params):
@@ -126,6 +151,18 @@ def fragment_probability(fragment, language, version, params):
         weight * (value - mean) / scale for value, mean, scale, weight in
         zip(values, params["mean"], params["scale"], params["coef"], strict=True)
     )
+    if version >= 3:
+        lexicon = params["lexicon"]
+        squared = contribution = 0.0
+        for term, count in Counter(lexical_terms(fragment, language)).items():
+            entry = lexicon.get(term)
+            if entry is not None:
+                idf, weight = entry
+                value = (1 + math.log(count)) * idf
+                squared += value * value
+                contribution += value * weight
+        if squared:
+            logit += contribution / math.sqrt(squared)
     return 1 / (1 + math.exp(-max(-40, min(40, logit))))
 
 
@@ -139,7 +176,7 @@ def writing_score(text, language, model=None):
         return {"score": None, "reason": "Metnin dili belirlenemedi. Türkçe veya İngilizce seçebilirsiniz.", "words": n}
     if n < MIN_WORDS:
         return {"score": None, "reason": f"Yazım skoru için en az {MIN_WORDS} sözcük gerekiyor.", "words": n}
-    fitted = model if model is not None else load_model()
+    fitted = model if model is not None else legacy_model()
     params = fitted["languages"][language]
     version = fitted.get("active_versions", {}).get(language, fitted["version"])
     weighted = 0.0
@@ -261,6 +298,23 @@ def ai_indicator(marked_words, total_words):
     return "detected", f"{percent}%", percent
 
 
+def sentence_probabilities(sentences, language, version, params):
+    stream = " ".join(s.text for s in sentences)
+    offsets = [m.start() for m in WORD.finditer(stream)] + [len(stream)]
+    total = len(offsets) - 1
+    cursor = 0
+    for sentence in sentences:
+        if sentence.words > WINDOW:
+            probability = sum(size * fragment_probability(fragment, language, version, params)
+                              for fragment, size in chunks(sentence.text)) / sentence.words
+        else:
+            left = max(0, min(total - WINDOW, cursor + (sentence.words - WINDOW) // 2))
+            fragment = stream[offsets[left]:offsets[left + WINDOW]]
+            probability = fragment_probability(fragment, language, version, params)
+        yield sentence, probability
+        cursor += sentence.words
+
+
 def ai_writing_report(text, language, document_words, model=None):
     result = {"state": "unavailable", "display": "Ölçülmedi", "percent": None, "words": None,
               "highlights": [], "model_version": None}
@@ -276,26 +330,17 @@ def ai_writing_report(text, language, document_words, model=None):
     fitted = model if model is not None else load_model()
     version = fitted.get("active_versions", {}).get(language, fitted["version"])
     params = fitted["languages"][language]
-    stream = " ".join(s.text for s in sentences)
-    offsets = [m.start() for m in WORD.finditer(stream)] + [len(stream)]
-    marked_words = cursor = 0
+    threshold = params.get("threshold", .5)
+    marked_words = 0
     ranges = []
-    for sentence in sentences:
-        if sentence.words > WINDOW:
-            probability = sum(size * fragment_probability(fragment, language, version, params)
-                              for fragment, size in chunks(sentence.text)) / sentence.words
-        else:
-            left = max(0, min(total - WINDOW, cursor + (sentence.words - WINDOW) // 2))
-            fragment = stream[offsets[left]:offsets[left + WINDOW]]
-            probability = fragment_probability(fragment, language, version, params)
-        if probability >= .5:
+    for sentence, probability in sentence_probabilities(sentences, language, version, params):
+        if probability >= threshold:
             marked_words += sentence.words
             for start, end in sentence.spans:
                 if ranges and not text[ranges[-1][1]:start].strip():
                     ranges[-1][1] = end
                 else:
                     ranges.append([start, end])
-        cursor += sentence.words
     state, display, percent = ai_indicator(marked_words, total)
     result.update(state=state, display=display, percent=percent, model_version=version)
     if state == "detected":

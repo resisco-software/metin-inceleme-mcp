@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metin-inceleme-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Türkçe ve İngilizce belgeleri kaynaklarla karşılaştıran yerel MCP sunucusu"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,4 +20,4 @@ Repository = "https://github.com/resisco-software/metin-inceleme-mcp"
 where = ["src"]
 
 [tool.setuptools.package-data]
-metin_inceleme_mcp = ["model.json", "model-v1.json"]
+metin_inceleme_mcp = ["model.json", "model-v1.json", "detector-v3.json"]
