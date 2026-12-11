@@ -2,6 +2,8 @@
 
 Codex ve Claude Code içinde bir belgeyi seçtiğiniz kaynaklarla karşılaştırın. Eklenti, eşleşen pasajları ve bu pasajların belgedeki payını gösterir. Türkçe ve İngilizce düz yazı için deneysel bir AI yazım raporu da üretir.
 
+Kurulum yapmadan kullanmak için belgeyi tarayıcınızda açabilirsiniz. Belge ve kaynaklar kendi cihazınızda işlenir. Raporu PDF olarak indirip paylaşabilirsiniz. [Web uygulamasını aç](https://resisco-software.github.io/metin-inceleme-mcp/)
+
 ## Kurulum
 
 Bilgisayarınızda Git ve `uvx` komutları bulunmalı. İlk çalıştırmada `uvx` sunucuyu ve Python bağımlılıklarını indirir. [uv kurulumu](https://docs.astral.sh/uv/getting-started/installation/)
