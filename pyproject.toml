@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metin-inceleme-mcp"
+version = "0.1.0"
+description = "Türkçe ve İngilizce belgeleri kaynaklarla karşılaştıran yerel MCP sunucusu"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["mcp~=2.3.0", "PyMuPDF>=1.25,<2", "python-docx>=1.1,<2"]
+
+[project.scripts]
+metin-inceleme-mcp = "metin_inceleme_mcp.server:main"
+
+[project.urls]
+Repository = "https://github.com/resisco-software/metin-inceleme-mcp"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+metin_inceleme_mcp = ["model.json", "model-v1.json"]

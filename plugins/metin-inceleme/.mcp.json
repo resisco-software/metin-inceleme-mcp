@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "metin-inceleme": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/resisco-software/metin-inceleme-mcp.git@v0.1.0", "metin-inceleme-mcp"]
+    }
+  }
+}

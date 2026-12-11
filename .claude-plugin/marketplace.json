@@ -1,0 +1,8 @@
+{
+  "name": "resisco-metin",
+  "owner": {"name": "resisco-software"},
+  "metadata": {"description": "Belge ve referans karşılaştırması için yerel MCP araçları."},
+  "plugins": [
+    {"name": "metin-inceleme", "source": "./plugins/metin-inceleme", "description": "Belgeyi referanslarla karşılaştırır ve eşleşen pasajları gösterir."}
+  ]
+}

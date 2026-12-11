@@ -1,0 +1,11 @@
+{
+  "name": "resisco-metin",
+  "interface": {"displayName": "Resisco Metin"},
+  "plugins": [
+    {
+      "name": "metin-inceleme",
+      "source": {"source": "local", "path": "./plugins/metin-inceleme"},
+      "category": "Productivity"
+    }
+  ]
+}
